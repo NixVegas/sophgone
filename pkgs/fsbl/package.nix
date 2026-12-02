@@ -24,12 +24,14 @@
   manageBigCore ? false,
   bigCoreAddress ? null,
   manageLittleCore ? false,
+  littleCoreImage ? null,
   slot ? "primary",
   secureBoot ? false,
 }:
 assert coreTransfer -> (core == "arm" && !secureBoot);
 assert (manageBigCore || manageLittleCore) -> (core == "arm" && slot == "primary" && !secureBoot);
 assert manageBigCore -> bigCoreAddress != null;
+assert littleCoreImage != null -> manageLittleCore;
 let
   # Per-core toolchain and build parameters.
   coreAttrs =
@@ -251,7 +253,9 @@ stdenv.mkDerivation {
   ''
   # manageBigCore, manageLittleCore (arm only): c906-workers.inc.c leaves that
   # C906 in reset with its start address set, for Linux to start it. The main
-  # C906 starts at bigCoreAddress, the C906L at the start of its region.
+  # C906 starts at bigCoreAddress, the C906L at the start of its region. With
+  # littleCoreImage the fip's BLCP_2ND slot carries a program for the C906L behind the
+  # RISC-V monitor (see fip-polyglot), and BL2 starts the C906L on that program.
   + lib.optionalString (manageBigCore || manageLittleCore) ''
     cp ${./c906-workers.inc.c} plat/cv181x/bl2/c906-workers.inc.c
     substituteInPlace plat/cv181x/bl2/bl2_opt.c \
@@ -265,7 +269,17 @@ stdenv.mkDerivation {
   ''
   + lib.optionalString manageLittleCore ''
     substituteInPlace plat/cv181x/bl2/bl2_opt.c \
-      --replace-fail 'load_blcp_2nd(retry) < 0' 'hold_c906l() < 0'
+      --replace-fail 'load_blcp_2nd(retry) < 0' '${
+        if littleCoreImage == null then
+          "hold_c906l() < 0"
+        else
+          "hold_c906l() < 0 || load_blcp_2nd(retry) < 0 || start_c906l_image() < 0"
+      }'
+  ''
+  # The vendor would start the C906L on the slot's first byte, the RISC-V monitor.
+  + lib.optionalString (littleCoreImage != null) ''
+    substituteInPlace plat/cv181x/bl2/bl2_opt.c \
+      --replace-fail 'reset_c906l(fip_param2.blcp_2nd_runaddr);' ';'
   ''
   + (
     if dumpRom then

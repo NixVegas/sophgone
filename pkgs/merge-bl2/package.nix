@@ -17,6 +17,7 @@
   manageBigCore ? false,
   bigCoreAddress ? null,
   manageLittleCore ? false,
+  littleCoreImage ? null,
 }:
 let
   armFsbl = callPackage ../fsbl/package.nix (
@@ -26,7 +27,12 @@ let
     }
     # Only when asked for, so a caller that builds its own FSBLs need not take them.
     // lib.optionalAttrs (manageBigCore || manageLittleCore) {
-      inherit manageBigCore bigCoreAddress manageLittleCore;
+      inherit
+        manageBigCore
+        bigCoreAddress
+        manageLittleCore
+        littleCoreImage
+        ;
     }
   );
   riscvFsbl = callPackage ../fsbl/package.nix {

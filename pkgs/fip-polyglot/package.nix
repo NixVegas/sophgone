@@ -9,6 +9,7 @@
 {
   callPackage,
   fetchFromGitHub,
+  pkgsCross,
   python3,
   runCommand,
   writeTextFile,
@@ -19,9 +20,11 @@
   manageBigCore ? false,
   bigCoreAddress ? null,
   manageLittleCore ? false,
+  littleCoreImage ? null,
   secureUboot ? false,
   fitKeyCert ? null,
 }:
+assert littleCoreImage != null -> manageLittleCore;
 let
   # Sanity check: re-open the packed fip and confirm the polyglot BL2 entry word
   # sits in the file and the size is plausible. Executable, run directly on $out.
@@ -66,11 +69,36 @@ let
       manageBigCore
       bigCoreAddress
       manageLittleCore
+      littleCoreImage
       ;
   };
   armFsbl = callPackage ../fsbl/package.nix { core = "arm"; }; # for the shared chip_conf.bin
   armMon = callPackage ../bl31-blob/package.nix { };
   riscvMon = callPackage ../opensbi/package.nix { inherit dtb; };
+  # littleCoreImage: an ELF for the C906L that starts at its first byte. It rides in
+  # BLCP_2ND behind the RISC-V monitor, which the RISC-V boot enters at the slot's first
+  # byte as before; the ARM FSBL finds the program by the trailer and starts the C906L on it.
+  objcopy =
+    with pkgsCross.riscv64-embedded.stdenv.cc;
+    "${bintools.bintools}/bin/${targetPrefix}objcopy";
+  blcp2nd =
+    if littleCoreImage == null then
+      riscvMon
+    else
+      runCommand "opensbi-with-c906l-program.bin" { nativeBuildInputs = [ python3 ]; } ''
+        ${objcopy} -O binary ${littleCoreImage} image.bin
+        python3 - ${riscvMon} "$out" <<'PY_SLOT'
+        import struct, sys
+        monitor = open(sys.argv[1], "rb").read()
+        image = open("image.bin", "rb").read()
+        # fiptool pads the slot to 512 bytes; pad in front, so that the trailer stays last.
+        pad = -(len(monitor) + len(image) + 8) % 512
+        slot = monitor + bytes(pad) + image + struct.pack("<II", len(image), 0x314C3943)
+        # OpenSBI keeps its device tree 512 KiB in (see ../opensbi).
+        assert image and len(slot) <= 0x80000
+        open(sys.argv[2], "wb").write(slot)
+        PY_SLOT
+      '';
   # secureUboot selects the verified-boot U-Boots (pkgs/uboot-common/
   # secure-defconfig.fragment); fitKeyCert is then required (the sg1-image cert).
   armUboot = callPackage ../uboot-arm/package.nix {
@@ -101,7 +129,7 @@ runCommand "sg2000-fip-polyglot.bin"
       --BLCP_IMG_RUNADDR=0x05200200 \
       --BLCP_PARAM_LOADADDR=0 \
       --BLCP=${fsblSrc}/test/empty.bin \
-      --BLCP_2ND=${riscvMon} \
+      --BLCP_2ND=${blcp2nd} \
       --MONITOR=${armMon} \
       --LOADER_2ND=${armUboot}/u-boot-raw.bin \
       --LOADER_2ND_B=${riscvUboot}/u-boot-raw.bin \
