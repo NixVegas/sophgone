@@ -21,10 +21,14 @@
   core ? "arm",
   dumpRom ? false,
   coreTransfer ? false,
+  manageBigCore ? false,
+  bigCoreAddress ? null,
   slot ? "primary",
   secureBoot ? false,
 }:
 assert coreTransfer -> (core == "arm" && !secureBoot);
+assert manageBigCore -> (core == "arm" && slot == "primary" && !secureBoot);
+assert manageBigCore -> bigCoreAddress != null;
 let
   # Per-core toolchain and build parameters.
   coreAttrs =
@@ -243,6 +247,16 @@ stdenv.mkDerivation {
     p = Path("plat/cv181x/bl2/bl2_opt.c")
     p.write_text(p.read_text() + '\n#include "coreswap-transfer.inc.c"\n')
     PY_TRANSFER
+  ''
+  # manageBigCore (arm only): c906-workers.inc.c leaves the main C906 in reset
+  # with bigCoreAddress as its start address, for Linux to start it.
+  + lib.optionalString manageBigCore ''
+    cp ${./c906-workers.inc.c} plat/cv181x/bl2/c906-workers.inc.c
+    substituteInPlace plat/cv181x/bl2/bl2_opt.c \
+      --replace-fail 'int load_rest(void)' '#include "c906-workers.inc.c"
+    int load_rest(void)' \
+      --replace-fail 'sys_pll_init();' 'sys_pll_init();
+    	hold_c906(${bigCoreAddress});'
   ''
   + (
     if dumpRom then

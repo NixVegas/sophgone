@@ -16,6 +16,8 @@
   dtb ? null,
   secureBoot ? false,
   coreTransfer ? false,
+  manageBigCore ? false,
+  bigCoreAddress ? null,
   secureUboot ? false,
   fitKeyCert ? null,
 }:
@@ -56,7 +58,14 @@ let
     patch -d $out -p1 < ${./fiptool-loader-2nd-b-symmetric.patch}
   '';
 
-  bl2 = callPackage ../merge-bl2/package.nix { inherit secureBoot coreTransfer; };
+  bl2 = callPackage ../merge-bl2/package.nix {
+    inherit
+      secureBoot
+      coreTransfer
+      manageBigCore
+      bigCoreAddress
+      ;
+  };
   armFsbl = callPackage ../fsbl/package.nix { core = "arm"; }; # for the shared chip_conf.bin
   armMon = callPackage ../bl31-blob/package.nix { };
   riscvMon = callPackage ../opensbi/package.nix { inherit dtb; };

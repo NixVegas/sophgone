@@ -14,12 +14,20 @@
   writeTextFile,
   secureBoot ? false,
   coreTransfer ? false,
+  manageBigCore ? false,
+  bigCoreAddress ? null,
 }:
 let
-  armFsbl = callPackage ../fsbl/package.nix {
-    core = "arm";
-    inherit secureBoot coreTransfer;
-  };
+  armFsbl = callPackage ../fsbl/package.nix (
+    {
+      core = "arm";
+      inherit secureBoot coreTransfer;
+    }
+    # Only when asked for, so a caller that builds its own FSBLs need not take them.
+    // lib.optionalAttrs (manageBigCore) {
+      inherit manageBigCore bigCoreAddress;
+    }
+  );
   riscvFsbl = callPackage ../fsbl/package.nix {
     core = "riscv";
     slot = "secondary";

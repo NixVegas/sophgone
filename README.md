@@ -72,12 +72,17 @@ inputs.sophgone.inputs.nixpkgs.follows = "nixpkgs";
 # then, with your own pkgs:
 sophgone.lib.fipPolyglot { inherit pkgs; }
 sophgone.lib.fipPolyglot { inherit pkgs; coreTransfer = true; }
+sophgone.lib.fipPolyglot { inherit pkgs; manageBigCore = true; bigCoreAddress = "0x90200000"; }
 sophgone.lib.chainloadFip { inherit pkgs; variant = "polyglot"; }
 ```
 
 `coreTransfer = true` enables an SD-file request to boot the main C906 from an
 ARM-strapped start, returning to ARM when the request is removed. It is opt-in and
 excludes secure boot.
+
+`manageBigCore = true` leaves the main C906 in reset on an ARM boot with
+`bigCoreAddress` as its start address, for Linux to start through remoteproc. It is
+opt-in and excludes secure boot.
 
 ## Mask ROM RE
 
