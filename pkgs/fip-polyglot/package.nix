@@ -18,6 +18,7 @@
   coreTransfer ? false,
   manageBigCore ? false,
   bigCoreAddress ? null,
+  manageLittleCore ? false,
   secureUboot ? false,
   fitKeyCert ? null,
 }:
@@ -64,6 +65,7 @@ let
       coreTransfer
       manageBigCore
       bigCoreAddress
+      manageLittleCore
       ;
   };
   armFsbl = callPackage ../fsbl/package.nix { core = "arm"; }; # for the shared chip_conf.bin

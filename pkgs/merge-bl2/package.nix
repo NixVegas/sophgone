@@ -16,6 +16,7 @@
   coreTransfer ? false,
   manageBigCore ? false,
   bigCoreAddress ? null,
+  manageLittleCore ? false,
 }:
 let
   armFsbl = callPackage ../fsbl/package.nix (
@@ -24,8 +25,8 @@ let
       inherit secureBoot coreTransfer;
     }
     # Only when asked for, so a caller that builds its own FSBLs need not take them.
-    // lib.optionalAttrs (manageBigCore) {
-      inherit manageBigCore bigCoreAddress;
+    // lib.optionalAttrs (manageBigCore || manageLittleCore) {
+      inherit manageBigCore bigCoreAddress manageLittleCore;
     }
   );
   riscvFsbl = callPackage ../fsbl/package.nix {

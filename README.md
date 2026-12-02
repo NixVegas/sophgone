@@ -72,7 +72,7 @@ inputs.sophgone.inputs.nixpkgs.follows = "nixpkgs";
 # then, with your own pkgs:
 sophgone.lib.fipPolyglot { inherit pkgs; }
 sophgone.lib.fipPolyglot { inherit pkgs; coreTransfer = true; }
-sophgone.lib.fipPolyglot { inherit pkgs; manageBigCore = true; bigCoreAddress = "0x90200000"; }
+sophgone.lib.fipPolyglot { inherit pkgs; manageLittleCore = true; manageBigCore = true; bigCoreAddress = "0x90200000"; }
 sophgone.lib.chainloadFip { inherit pkgs; variant = "polyglot"; }
 ```
 
@@ -80,9 +80,10 @@ sophgone.lib.chainloadFip { inherit pkgs; variant = "polyglot"; }
 ARM-strapped start, returning to ARM when the request is removed. It is opt-in and
 excludes secure boot.
 
-`manageBigCore = true` leaves the main C906 in reset on an ARM boot with
-`bigCoreAddress` as its start address, for Linux to start through remoteproc. It is
-opt-in and excludes secure boot.
+`manageBigCore = true` and `manageLittleCore = true` leave that C906 in reset on an
+ARM boot with its start address set, for Linux to start through remoteproc: the main
+C906 at `bigCoreAddress`, the C906L at the start of its region in the board's memory
+map. They are opt-in and exclude secure boot.
 
 ## Mask ROM RE
 
