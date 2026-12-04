@@ -60,7 +60,7 @@ with tempfile.TemporaryDirectory(prefix="coreswap-hush-") as directory:
            "setenv sb_show 'nixbadge_coreswap_result sb_pending'; "
            "mw.l 84000000 0 10; mw.b 86002008 a5; ")
 
-    def check(name, setup='', content=b'riscv\n', result='disabled', write=False,
+    def check(name, setup='', content=b'riscv\n', result='native', write=False,
               request=False, reset=False, ack=False):
         fixture.write_bytes(content)
         setup = setup.strip().rstrip(';').strip()
@@ -83,8 +83,8 @@ with tempfile.TemporaryDirectory(prefix="coreswap-hush-") as directory:
         print('PASS', name, flush=True)
 
     check('no request', 'setenv sb_files')
-    check('eMMC excluded', 'setenv bootmedium 0')
-    check('wrong SD index', 'setenv mmcdev 1')
+    check('eMMC excluded', 'setenv bootmedium 0', result='disabled')
+    check('wrong SD index', 'setenv mmcdev 1', result='disabled')
     check('fuse provisioning excluded', 'setenv nixbadge_fuse_serial pending')
     check('wrong target', content=b'arm\n')
     check('missing newline', content=b'riscv')
